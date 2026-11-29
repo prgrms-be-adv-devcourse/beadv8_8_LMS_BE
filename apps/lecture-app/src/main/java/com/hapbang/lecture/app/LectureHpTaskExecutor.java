@@ -1,15 +1,17 @@
 package com.hapbang.lecture.app;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicBoolean;
-
+import com.hapbang.lecture.config.LectureConfig;
+import com.hapbang.lecture.config.LectureHpTaskProperties;
+import com.hapbang.lecture.domain.*;
+import com.hapbang.lecture.out.*;
+import com.hapbang.shared.billing.domain.BillingReferenceType;
+import com.hapbang.shared.billing.domain.HoldVoidOutcome;
+import com.hapbang.shared.billing.domain.SettlementSourceType;
+import com.hapbang.shared.billing.dto.*;
+import com.hapbang.shared.billing.out.BillingApiClient;
+import com.hapbang.shared.billing.out.BillingCallException;
+import com.hapbang.shared.billing.out.BillingCallResult;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -18,41 +20,11 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.hapbang.lecture.config.LectureConfig;
-import com.hapbang.lecture.config.LectureHpTaskProperties;
-import com.hapbang.lecture.domain.LectureHpAttemptResult;
-import com.hapbang.lecture.domain.LectureHpTask;
-import com.hapbang.lecture.domain.LectureHpTaskAttempt;
-import com.hapbang.lecture.domain.LectureHpTaskClassifier;
-import com.hapbang.lecture.domain.LectureHpTaskOutcome;
-import com.hapbang.lecture.domain.LectureHpTaskPurpose;
-import com.hapbang.lecture.domain.LectureHpTaskRetryPolicy;
-import com.hapbang.lecture.domain.LectureHpTaskStatus;
-import com.hapbang.lecture.domain.LectureHpTaskType;
-import com.hapbang.lecture.domain.OrderItem;
-import com.hapbang.lecture.out.LectureHpTaskAttemptRepository;
-import com.hapbang.lecture.out.LectureHpTaskRepository;
-import com.hapbang.lecture.out.LectureOrderRepository;
-import com.hapbang.lecture.out.OrderItemCouponRepository;
-import com.hapbang.lecture.out.OrderItemWithOrderId;
-import com.hapbang.shared.billing.domain.BillingReferenceType;
-import com.hapbang.shared.billing.domain.HoldVoidOutcome;
-import com.hapbang.shared.billing.domain.SettlementSourceType;
-import com.hapbang.shared.billing.dto.HoldCommand;
-import com.hapbang.shared.billing.dto.HoldPromotionDto;
-import com.hapbang.shared.billing.dto.HoldResultDto;
-import com.hapbang.shared.billing.dto.HoldVoidCommand;
-import com.hapbang.shared.billing.dto.HoldVoidResultDto;
-import com.hapbang.shared.billing.dto.PayoutCommand;
-import com.hapbang.shared.billing.dto.PayoutResultDto;
-import com.hapbang.shared.billing.dto.PromotionRestorationDto;
-import com.hapbang.shared.billing.dto.ReleaseCommand;
-import com.hapbang.shared.billing.dto.ReleaseResultDto;
-import com.hapbang.shared.billing.out.BillingApiClient;
-import com.hapbang.shared.billing.out.BillingCallException;
-import com.hapbang.shared.billing.out.BillingCallResult;
-
-import lombok.extern.slf4j.Slf4j;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 강의 HP 작업 실행기 (D57, D62, #275, D73). 작업 하나를 선점해 지갑 내부 API로 보내고 결과를 기록한다.
@@ -94,14 +66,16 @@ public class LectureHpTaskExecutor {
     /** 지갑 회로가 열려 실행을 멈춘 상태인지. 멈춤·재개 로그를 상태가 바뀔 때만 남기려고 둔다 (D79) */
     private final AtomicBoolean stoppedByOpenCircuit = new AtomicBoolean();
 
-    public LectureHpTaskExecutor(LectureHpTaskRepository lectureHpTaskRepository,
-                                 LectureHpTaskAttemptRepository lectureHpTaskAttemptRepository,
-                                 BillingApiClient billingApiClient, List<LectureHpTaskResultHandler> handlers,
-                                 OrderItemCouponRepository orderItemCouponRepository,
-                                 LectureOrderRepository lectureOrderRepository,
-                                 LectureHpTaskProperties properties, LectureHpTaskRetryPolicy retryPolicy,
-                                 LectureHpTaskMetrics metrics, PlatformTransactionManager transactionManager,
-                                 @Qualifier(LectureConfig.CLOCK) Clock clock) {
+    public LectureHpTaskExecutor(
+            LectureHpTaskRepository lectureHpTaskRepository,
+            LectureHpTaskAttemptRepository lectureHpTaskAttemptRepository,
+            BillingApiClient billingApiClient, List<LectureHpTaskResultHandler> handlers,
+            OrderItemCouponRepository orderItemCouponRepository,
+            LectureOrderRepository lectureOrderRepository,
+            LectureHpTaskProperties properties, LectureHpTaskRetryPolicy retryPolicy,
+            LectureHpTaskMetrics metrics, PlatformTransactionManager transactionManager,
+            @Qualifier(LectureConfig.CLOCK) Clock clock
+    ) {
         this.lectureHpTaskRepository = lectureHpTaskRepository;
         this.lectureHpTaskAttemptRepository = lectureHpTaskAttemptRepository;
         this.billingApiClient = billingApiClient;
@@ -224,7 +198,8 @@ public class LectureHpTaskExecutor {
                         BillingReferenceType.LECTURE_ORDER_ITEM, task.getOrderItemId()));
             };
             return switch (result) {
-                case BillingCallResult.Succeeded<?> succeeded -> verifyAmount(task, claim.promotions(), succeeded.value());
+                case BillingCallResult.Succeeded<?> succeeded ->
+                        verifyAmount(task, claim.promotions(), succeeded.value());
                 case BillingCallResult.Failed<?> failed -> new Attempt(
                         LectureHpTaskClassifier.classify(task.getTaskType(), failed.code()), failed.code().name(),
                         failed.rawCode(), failed.httpStatus() + " " + failed.detail());
@@ -267,10 +242,10 @@ public class LectureHpTaskExecutor {
                     && LectureHpPromotions.restored(promotions, release.promotionRestorations());
             case PayoutResultDto payout -> promotionHp == 0
                     ? (payout.promotionPaidHp() == null || payout.promotionPaidHp() == 0)
-                            && (payout.buyerPaidHp() == null || payout.buyerPaidHp() == task.getAmountHp())
+                    && (payout.buyerPaidHp() == null || payout.buyerPaidHp() == task.getAmountHp())
                     : payout.promotionPaidHp() != null && payout.promotionPaidHp() == promotionHp
-                            && payout.buyerPaidHp() != null
-                            && payout.buyerPaidHp() == task.getAmountHp() - promotionHp;
+                    && payout.buyerPaidHp() != null
+                    && payout.buyerPaidHp() == task.getAmountHp() - promotionHp;
             default -> false;
         };
         if (!matches) {

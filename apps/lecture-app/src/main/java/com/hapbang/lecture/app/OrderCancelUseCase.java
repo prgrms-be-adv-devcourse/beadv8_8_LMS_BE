@@ -1,12 +1,5 @@
 package com.hapbang.lecture.app;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
-
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.hapbang.lecture.app.dto.OrderItemResponse;
 import com.hapbang.lecture.config.LectureConfig;
 import com.hapbang.lecture.domain.LectureHpTask;
@@ -14,8 +7,13 @@ import com.hapbang.lecture.domain.LectureHpTaskPurpose;
 import com.hapbang.lecture.domain.LectureOrder;
 import com.hapbang.lecture.domain.OrderItem;
 import com.hapbang.lecture.out.LectureOrderRepository;
-
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
 
 /**
  * 구매 취소 (설계 6.4, D59 (1)). 세 단계로 나눠 호출한 Facade가 차례로 부른다.
@@ -41,10 +39,15 @@ public class OrderCancelUseCase {
     private final CancelResultHandler cancelResultHandler;
     private final Clock clock;
 
-    public OrderCancelUseCase(LectureOrderSupport lectureOrderSupport, LectureOrderRepository lectureOrderRepository,
-                              LectureHpTaskSupport lectureHpTaskSupport, LectureHpTaskExecutor lectureHpTaskExecutor,
-                              LectureSyncEvents lectureSyncEvents, CancelResultHandler cancelResultHandler,
-                              @Qualifier(LectureConfig.CLOCK) Clock clock) {
+    public OrderCancelUseCase(
+            LectureOrderSupport lectureOrderSupport,
+            LectureOrderRepository lectureOrderRepository,
+            LectureHpTaskSupport lectureHpTaskSupport,
+            LectureHpTaskExecutor lectureHpTaskExecutor,
+            LectureSyncEvents lectureSyncEvents,
+            CancelResultHandler cancelResultHandler,
+            @Qualifier(LectureConfig.CLOCK) Clock clock
+    ) {
         this.lectureOrderSupport = lectureOrderSupport;
         this.lectureOrderRepository = lectureOrderRepository;
         this.lectureHpTaskSupport = lectureHpTaskSupport;
@@ -69,9 +72,17 @@ public class OrderCancelUseCase {
         lectureSyncEvents.purchaseChanged(item);
         Long taskId = null;
         if (item.requiresBuyerHpTask()) {
-            taskId = lectureHpTaskSupport.register(LectureHpTask.create(LectureHpTaskPurpose.CANCEL,
-                    RELEASE_REQUEST_ID_PREFIX + item.getId(), order.getId(), item.getId(), buyerUserId, null,
-                    item.buyerAmountHp(), now)).getId();
+            taskId = lectureHpTaskSupport.register(
+                    LectureHpTask.create(
+                            LectureHpTaskPurpose.CANCEL,
+                            RELEASE_REQUEST_ID_PREFIX + item.getId(),
+                            order.getId(),
+                            item.getId(),
+                            buyerUserId,
+                            null,
+                            item.buyerAmountHp(),
+                            now
+                    )).getId();
         } else {
             cancelResultHandler.complete(order, item.getId(), null, now);
         }

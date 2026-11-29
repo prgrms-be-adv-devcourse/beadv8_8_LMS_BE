@@ -1,13 +1,10 @@
 package com.hapbang.lecture.out;
 
-import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
-
+import com.hapbang.lecture.domain.LectureOrder;
+import com.hapbang.lecture.domain.OrderItem;
+import com.hapbang.lecture.domain.OrderItemStatus;
+import com.hapbang.shared.lecture.domain.LectureEarningStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,12 +13,9 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.hapbang.lecture.domain.LectureOrder;
-import com.hapbang.lecture.domain.OrderItem;
-import com.hapbang.lecture.domain.OrderItemStatus;
-import com.hapbang.shared.lecture.domain.LectureEarningStatus;
-
-import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public interface LectureOrderRepository extends JpaRepository<LectureOrder, Long> {
 
@@ -106,8 +100,15 @@ public interface LectureOrderRepository extends JpaRepository<LectureOrder, Long
      * 앞 변경이 커밋한 항목 상태를 보고 마지막 항목인지 판정한다. 항목은 잠근 뒤에 읽어야 하므로 함께 읽지 않는다.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select o from LectureOrder o where o.id = :id and o.buyerUserId = :buyerUserId")
-    Optional<LectureOrder> findForUpdate(@Param("id") Long id, @Param("buyerUserId") Long buyerUserId);
+    @Query("""
+            select o from LectureOrder o
+            where o.id = :id
+              and o.buyerUserId = :buyerUserId
+            """)
+    Optional<LectureOrder> findForUpdate(
+            @Param("id") Long id,
+            @Param("buyerUserId") Long buyerUserId
+    );
 
     /**
      * 주문을 행 잠금으로 읽는다. 구매자를 모르는 변경(이의 제기 인정)이 주문을 닫을 수 있을 때 쓴다 (D46).
@@ -198,9 +199,11 @@ public interface LectureOrderRepository extends JpaRepository<LectureOrder, Long
             + "from (select " + EARNING_STATUS + " as status, i.priceHp - i.sellerDiscountHp as payoutHp from OrderItem i "
             + "where i.sellerUserId = :sellerUserId and " + SOLD + ") e "
             + "where e.status in :statuses group by e.status")
-    List<EarningStatusTotal> summarizeEarningsByName(@Param("sellerUserId") Long sellerUserId,
-                                                     @Param("statuses") Collection<String> statuses,
-                                                     @Param("now") LocalDateTime now);
+    List<EarningStatusTotal> summarizeEarningsByName(
+            @Param("sellerUserId") Long sellerUserId,
+            @Param("statuses") Collection<String> statuses,
+            @Param("now") LocalDateTime now
+    );
 
     /** 판매자의 판매 수익 중 주어진 상태의 항목. 상태 변경 최신순, 같으면 항목 ID 역순으로 고정한다 (#300) */
     default Page<EarningRow> findEarnings(Long sellerUserId, Collection<LectureEarningStatus> statuses,
@@ -214,9 +217,12 @@ public interface LectureOrderRepository extends JpaRepository<LectureOrder, Long
             + "order by " + EARNING_STATUS_UPDATED_AT + " desc, i.id desc",
             countQuery = "select count(i) from OrderItem i "
                     + "where i.sellerUserId = :sellerUserId and " + SOLD + " and " + EARNING_STATUS + " in :statuses")
-    Page<EarningRow> findEarningsByName(@Param("sellerUserId") Long sellerUserId,
-                                        @Param("statuses") Collection<String> statuses,
-                                        @Param("now") LocalDateTime now, Pageable pageable);
+    Page<EarningRow> findEarningsByName(
+            @Param("sellerUserId") Long sellerUserId,
+            @Param("statuses") Collection<String> statuses,
+            @Param("now") LocalDateTime now,
+            Pageable pageable
+    );
 
     /**
      * 구매자 쪽 탈퇴 막힌 이유 (#625, D75). 위에서부터 먼저 맞는 조건을 써서 주문 항목 하나는 이유 하나로만 센다.
@@ -280,17 +286,39 @@ public interface LectureOrderRepository extends JpaRepository<LectureOrder, Long
     }
 
     /** 구매자 본인의 주문 항목. 남의 항목은 없는 항목과 같게 본다 (D32) */
-    @Query("select i from OrderItem i where i.id = :orderItemId and i.buyerUserId = :buyerUserId")
-    Optional<OrderItem> findItemOfBuyer(@Param("orderItemId") Long orderItemId,
-                                        @Param("buyerUserId") Long buyerUserId);
+    @Query("""
+            select i
+            from OrderItem i
+            where i.id = :orderItemId
+              and i.buyerUserId = :buyerUserId
+            """)
+    Optional<OrderItem> findItemOfBuyer(
+            @Param("orderItemId") Long orderItemId,
+            @Param("buyerUserId") Long buyerUserId
+    );
 
-    @Query("select i from OrderItem i "
-            + "where i.buyerUserId = :buyerUserId and i.lectureId = :lectureId and i.status in :statuses")
-    Optional<OrderItem> findItem(@Param("buyerUserId") Long buyerUserId, @Param("lectureId") Long lectureId,
-                                 @Param("statuses") Set<OrderItemStatus> statuses);
+    @Query("""
+            select i from OrderItem i
+            where i.buyerUserId = :buyerUserId
+              and i.lectureId = :lectureId
+              and i.status in :statuses
+            """)
+    Optional<OrderItem> findItem(
+            @Param("buyerUserId") Long buyerUserId,
+            @Param("lectureId") Long lectureId,
+            @Param("statuses") Set<OrderItemStatus> statuses
+    );
 
-    @Query("select i from OrderItem i where i.buyerUserId = :buyerUserId and i.status in :statuses "
-            + "order by i.purchasedAt desc, i.id desc")
-    Page<OrderItem> findItems(@Param("buyerUserId") Long buyerUserId,
-                              @Param("statuses") Set<OrderItemStatus> statuses, Pageable pageable);
+    @Query("""
+            select i
+            from OrderItem i
+            where i.buyerUserId = :buyerUserId
+              and i.status in :statuses
+            order by i.purchasedAt desc, i.id desc
+            """)
+    Page<OrderItem> findItems(
+            @Param("buyerUserId") Long buyerUserId,
+            @Param("statuses") Set<OrderItemStatus> statuses,
+            Pageable pageable
+    );
 }

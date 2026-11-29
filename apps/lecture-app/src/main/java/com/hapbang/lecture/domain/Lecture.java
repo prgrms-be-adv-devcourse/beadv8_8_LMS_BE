@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLRestriction;
-
 import com.hapbang.shared.lecture.dto.LectureContentSyncDto;
 import com.hapbang.shared.lecture.dto.LectureSyncDto;
 
@@ -90,8 +89,14 @@ public class Lecture {
     @BatchSize(size = 500)
     private List<LectureContent> contents = new ArrayList<>();
 
-    private Lecture(Long sellerUserId, String title, String description, long priceHp, Long thumbnailFileId,
-                    LocalDateTime now) {
+    private Lecture(
+            Long sellerUserId,
+            String title,
+            String description,
+            long priceHp,
+            Long thumbnailFileId,
+            LocalDateTime now
+    ) {
         this.sellerUserId = sellerUserId;
         this.title = title;
         this.description = description;

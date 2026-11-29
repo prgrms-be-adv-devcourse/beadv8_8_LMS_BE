@@ -1,5 +1,10 @@
 package com.hapbang.lecture.domain;
 
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -7,20 +12,6 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.UUID;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
-
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 
 /**
  * 강의 HP 작업: 보류·반환·지급·보류 무효화를 지갑 내부 API로 보내는 요청 한 건 (D57, #275, D73).
@@ -121,8 +112,16 @@ public class LectureHpTask {
     @Column(nullable = false)
     private long version;
 
-    private LectureHpTask(LectureHpTaskPurpose purpose, String requestId, Long orderId, Long orderItemId,
-                          Long payerUserId, Long receiverUserId, long amountHp, LocalDateTime now) {
+    private LectureHpTask(
+            LectureHpTaskPurpose purpose,
+            String requestId,
+            Long orderId,
+            Long orderItemId,
+            Long payerUserId,
+            Long receiverUserId,
+            long amountHp,
+            LocalDateTime now
+    ) {
         this.taskType = purpose.getTaskType();
         this.purpose = purpose;
         this.requestId = requestId;
@@ -144,8 +143,16 @@ public class LectureHpTask {
      *
      * @param requestId 지갑 멱등 키. 업무 요청마다 안정적으로 만든다 (예: {@code LECTURE-CANCEL-{항목 ID}})
      */
-    public static LectureHpTask create(LectureHpTaskPurpose purpose, String requestId, Long orderId, Long orderItemId,
-                                       Long payerUserId, Long receiverUserId, long amountHp, LocalDateTime now) {
+    public static LectureHpTask create(
+            LectureHpTaskPurpose purpose,
+            String requestId,
+            Long orderId,
+            Long orderItemId,
+            Long payerUserId,
+            Long receiverUserId,
+            long amountHp,
+            LocalDateTime now
+    ) {
         Objects.requireNonNull(purpose, "작업 목적은 필수입니다.");
         Objects.requireNonNull(requestId, "요청 ID는 필수입니다.");
         Objects.requireNonNull(orderId, "주문 ID는 필수입니다.");
