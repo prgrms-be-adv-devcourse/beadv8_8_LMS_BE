@@ -1,21 +1,19 @@
 package com.hapbang.lecture.app;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
-
 import com.hapbang.lecture.config.LectureConfig;
 import com.hapbang.lecture.domain.LectureHpTask;
 import com.hapbang.lecture.domain.LectureHpTaskPurpose;
 import com.hapbang.lecture.domain.LectureOrder;
 import com.hapbang.lecture.out.LectureOrderRepository;
-
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 지급 시작 (#150, D50·D59 (5)). 지급 예정 시각(구매일 다음 날부터 30일 경과)이 지나고 이의 제기가 없거나 기각된
@@ -41,12 +39,14 @@ public class OrderPayoutUseCase {
     private final TransactionTemplate transaction;
     private final Clock clock;
 
-    public OrderPayoutUseCase(LectureOrderRepository lectureOrderRepository,
-                              LectureOrderSupport lectureOrderSupport,
-                              LectureHpTaskSupport lectureHpTaskSupport,
-                              PayoutResultHandler payoutResultHandler,
-                              PlatformTransactionManager transactionManager,
-                              @Qualifier(LectureConfig.CLOCK) Clock clock) {
+    public OrderPayoutUseCase(
+            LectureOrderRepository lectureOrderRepository,
+            LectureOrderSupport lectureOrderSupport,
+            LectureHpTaskSupport lectureHpTaskSupport,
+            PayoutResultHandler payoutResultHandler,
+            PlatformTransactionManager transactionManager,
+            @Qualifier(LectureConfig.CLOCK) Clock clock
+    ) {
         this.lectureOrderRepository = lectureOrderRepository;
         this.lectureOrderSupport = lectureOrderSupport;
         this.lectureHpTaskSupport = lectureHpTaskSupport;

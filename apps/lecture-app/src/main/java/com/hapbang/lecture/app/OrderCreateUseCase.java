@@ -4,14 +4,10 @@ import com.hapbang.lecture.app.dto.OrderResponse;
 import com.hapbang.lecture.config.LectureConfig;
 import com.hapbang.lecture.config.LectureOrderProperties;
 import com.hapbang.lecture.domain.*;
-import com.hapbang.lecture.out.LectureHpTaskAttemptRepository;
-import com.hapbang.lecture.out.LectureHpTaskRepository;
-import com.hapbang.lecture.out.LectureOrderRepository;
-import com.hapbang.lecture.out.LectureRepository;
-import com.hapbang.lecture.out.OrderCouponWorkRepository;
-import com.hapbang.lecture.out.OrderItemCouponRepository;
-import com.hapbang.shared.coupon.api.CouponCalculateResponse;
+import com.hapbang.lecture.out.*;
 import com.hapbang.shared.billing.domain.BillingFailureCode;
+import com.hapbang.shared.coupon.api.CouponCalculateResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -25,8 +21,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * 주문 (장바구니 주문·바로 구매, 설계 6.4, D58). 세 단계로 나눠 호출한 Facade가 차례로 부른다.
@@ -267,6 +261,9 @@ public class OrderCreateUseCase {
     }
 
     /** 저장한 주문과 항목 순서대로의 보류 작업 ID */
-    public record Placement(Long orderId, List<Long> holdTaskIds) {
+    public record Placement(
+            Long orderId,
+            List<Long> holdTaskIds
+    ) {
     }
 }
