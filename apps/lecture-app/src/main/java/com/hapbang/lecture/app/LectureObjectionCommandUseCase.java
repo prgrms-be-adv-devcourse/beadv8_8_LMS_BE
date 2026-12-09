@@ -1,15 +1,5 @@
 package com.hapbang.lecture.app;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
-import java.util.Optional;
-import java.util.function.Supplier;
-
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.hapbang.lecture.config.LectureConfig;
 import com.hapbang.lecture.domain.LectureException;
 import com.hapbang.lecture.domain.LectureObjectionCommand;
@@ -21,8 +11,16 @@ import com.hapbang.shared.lecture.domain.LectureObjectionCommandType;
 import com.hapbang.shared.lecture.domain.LectureObjectionFailureCode;
 import com.hapbang.shared.lecture.dto.LectureObjectionFileRequest;
 import com.hapbang.shared.lecture.event.LectureObjectionRequestRefusedEvent;
-
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * 고객센터의 이의 제기 명령(접수·판단·철회)을 명령 ID마다 한 번만 처리한다 (#278, D60 (3)·D71).
@@ -51,13 +49,15 @@ public class LectureObjectionCommandUseCase {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
-    public LectureObjectionCommandUseCase(LectureObjectionCommandRepository lectureObjectionCommandRepository,
-                                          OrderObjectionFileUseCase orderObjectionFileUseCase,
-                                          OrderObjectionResolveUseCase orderObjectionResolveUseCase,
-                                          OrderObjectionWithdrawUseCase orderObjectionWithdrawUseCase,
-                                          LectureObjectionEvents lectureObjectionEvents,
-                                          ApplicationEventPublisher eventPublisher,
-                                          @Qualifier(LectureConfig.CLOCK) Clock clock) {
+    public LectureObjectionCommandUseCase(
+            LectureObjectionCommandRepository lectureObjectionCommandRepository,
+            OrderObjectionFileUseCase orderObjectionFileUseCase,
+            OrderObjectionResolveUseCase orderObjectionResolveUseCase,
+            OrderObjectionWithdrawUseCase orderObjectionWithdrawUseCase,
+            LectureObjectionEvents lectureObjectionEvents,
+            ApplicationEventPublisher eventPublisher,
+            @Qualifier(LectureConfig.CLOCK) Clock clock
+    ) {
         this.lectureObjectionCommandRepository = lectureObjectionCommandRepository;
         this.orderObjectionFileUseCase = orderObjectionFileUseCase;
         this.orderObjectionResolveUseCase = orderObjectionResolveUseCase;

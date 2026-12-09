@@ -9,5 +9,8 @@ import com.hapbang.lecture.domain.OrderItemStatus;
  * @param review     리뷰
  * @param itemStatus 리뷰를 쓴 주문 항목의 지금 상태
  */
-public record ReviewWithItemStatus(LectureReview review, OrderItemStatus itemStatus) {
+public record ReviewWithItemStatus(
+        LectureReview review,
+        OrderItemStatus itemStatus
+) {
 }

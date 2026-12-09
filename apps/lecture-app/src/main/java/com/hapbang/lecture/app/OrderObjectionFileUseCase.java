@@ -1,17 +1,16 @@
 package com.hapbang.lecture.app;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
-
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
-
 import com.hapbang.lecture.config.LectureConfig;
 import com.hapbang.lecture.domain.LectureErrorCode;
 import com.hapbang.lecture.domain.LectureException;
 import com.hapbang.lecture.domain.LectureOrder;
 import com.hapbang.lecture.domain.OrderItem;
 import com.hapbang.lecture.out.LectureOrderRepository;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
 
 /**
  * 내용 다름 이의 제기 접수 (설계 6.4). 고객센터의 문의 저장과 같은 트랜잭션에서 항목을 FILED로 바꿔 지급·구매 취소를 멈춘다 (D9).
@@ -23,8 +22,10 @@ public class OrderObjectionFileUseCase {
     private final LectureOrderRepository lectureOrderRepository;
     private final Clock clock;
 
-    public OrderObjectionFileUseCase(LectureOrderRepository lectureOrderRepository,
-                                     @Qualifier(LectureConfig.CLOCK) Clock clock) {
+    public OrderObjectionFileUseCase(
+            LectureOrderRepository lectureOrderRepository,
+            @Qualifier(LectureConfig.CLOCK) Clock clock
+    ) {
         this.lectureOrderRepository = lectureOrderRepository;
         this.clock = clock;
     }

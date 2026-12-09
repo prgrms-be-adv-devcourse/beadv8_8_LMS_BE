@@ -1,22 +1,11 @@
 package com.hapbang.lecture.domain;
 
-import java.time.LocalDateTime;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
 
 /**
  * 강의 영상·자료 한 개. {@link Lecture}를 통해서만 만들고 지운다.
@@ -57,7 +46,12 @@ public class LectureContent {
 
     private LocalDateTime deletedAt;
 
-    LectureContent(Lecture lecture, LectureContentSpec spec, int sequence, LocalDateTime now) {
+    LectureContent(
+            Lecture lecture,
+            LectureContentSpec spec,
+            int sequence,
+            LocalDateTime now
+    ) {
         if (spec == null || spec.fileId() == null || spec.title() == null || spec.title().isBlank()
                 || spec.contentType() == null) {
             throw new LectureException(LectureErrorCode.INVALID_REQUEST);

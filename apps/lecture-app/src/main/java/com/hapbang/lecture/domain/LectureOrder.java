@@ -215,8 +215,13 @@ public class LectureOrder {
     }
 
     /** 내용 다름 이의 제기 접수. 접수된 항목은 지급·구매 취소되지 않는다 (설계 6.2) */
-    public OrderItem fileObjection(Long orderItemId, Long buyerUserId, Long inquiryId, String reason,
-                                   LocalDateTime now) {
+    public OrderItem fileObjection(
+            Long orderItemId,
+            Long buyerUserId,
+            Long inquiryId,
+            String reason,
+            LocalDateTime now
+    ) {
         OrderItem item = findItem(orderItemId);
         item.fileObjection(buyerUserId, inquiryId, reason, now);
         return item;
